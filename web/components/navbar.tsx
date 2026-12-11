@@ -1,5 +1,7 @@
 import Link from "next/link"
 
+import NavbarAuth from "@/components/navbar-auth"
+
 const styles = `
 .tl-nav-root {
   --tl-paper: #F6F4EE;
@@ -79,7 +81,7 @@ export default function Navbar() {
         <nav className="tl-links" aria-label="Primary navigation">
           <a href="#timetable">Timetable</a>
           <a href="#my-tickets">My Tickets</a>
-          <a href="#sign-in">Sign In</a>
+          <NavbarAuth />
         </nav>
       </div>
     </header>

@@ -1,10 +1,13 @@
-
 import { MongoClient } from 'mongodb';
 import 'dotenv/config'
 
-// const client = new MongoClient(`${process.env.MONGODB_URI}`);
-const client = new MongoClient(`mongodb+srv://rail_db_user:XLnXA2XD3P5lei5j@cluster0.pyssvpm.mongodb.net/`);
-// const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.kqx5dzn.mongodb.net/`);
+const uri = process.env.MONGODB_URI;
+
+if (!uri) {
+  throw new Error('MONGODB_URI is not set. Add it to api/.env.');
+}
+
+export const client = new MongoClient(uri);
 
 export async function connectToMongoDB() {
   try {
@@ -17,9 +20,6 @@ export async function connectToMongoDB() {
 }
 
 export const db = client.db('railwayDB');
-
-
-
 
 // Call this only when your application terminates
 export async function disconnectFromMongoDB() {
