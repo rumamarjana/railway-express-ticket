@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --test-force-exit src/config/auth.test.ts"
+    "test": "node --test-force-exit src/config/auth.test.ts && node --test-force-exit src/modules/user/user.domain.test.ts"
   },
   "keywords": [],
   "author": "",
