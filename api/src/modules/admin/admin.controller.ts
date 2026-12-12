@@ -4,10 +4,8 @@ import { InvalidRoleError, UserNotFoundError } from '../user/user.domain.ts';
 import userService from '../user/user.service.ts';
 
 /**
- * TODO(UC-013 / AC-UC-013-03): before these handlers are reachable in
- * production, resolve the session with `auth.api.getSession({ headers: req.headers })`
- * and require `ADMIN` for both endpoints. They are intentionally ungated while
- * the dashboard screens are being built out one at a time.
+ * Access control lives in admin.route.ts via requireCapability('MANAGE_USERS_ROLES'):
+ * the session is resolved and the Admin role is enforced before these handlers run.
  */
 
 const sendError = (res: Response, status: number, code: string, message: string) => {

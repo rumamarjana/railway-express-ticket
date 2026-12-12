@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { canAccess, type DashboardCapability, type Role } from "@/lib/roles"
+
 const styles = `
 .ds-root {
   --ds-paper: #F6F4EE;
@@ -48,17 +50,25 @@ type NavItem = {
   href: string
   label: string
   tag?: string
+  capability: DashboardCapability
 }
 
 const items: NavItem[] = [
-  { href: "/dashboard", label: "Overview" },
-  { href: "/dashboard/trains", label: "Trains", tag: "Soon" },
-  { href: "/dashboard/bookings", label: "All bookings", tag: "Soon" },
-  { href: "/dashboard/users", label: "Users & roles", tag: "Ready" },
+  { href: "/dashboard", label: "Overview", capability: "overview" },
+  { href: "/dashboard/trains", label: "Trains", tag: "Soon", capability: "manageTrains" },
+  { href: "/dashboard/bookings", label: "All bookings", tag: "Soon", capability: "viewAllBookings" },
+  { href: "/dashboard/users", label: "Users & roles", tag: "Ready", capability: "manageUsersRoles" },
 ]
 
-export default function DashboardSidebar({ children }: { children: React.ReactNode }) {
+export default function DashboardSidebar({
+  children,
+  role,
+}: {
+  children: React.ReactNode
+  role: Role
+}) {
   const pathname = usePathname()
+  const visibleItems = items.filter((item) => canAccess(role, item.capability))
 
   return (
     <main className="ds-root">
@@ -67,7 +77,7 @@ export default function DashboardSidebar({ children }: { children: React.ReactNo
         <p className="ds-kicker">Ticket office</p>
         <p className="ds-rail-title">Workspace</p>
         <nav className="ds-nav" aria-label="Dashboard sections">
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <Link
               key={item.href}
               className="ds-item"
