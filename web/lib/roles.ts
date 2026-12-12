@@ -24,3 +24,14 @@ export function isRole(value: unknown): value is Role {
 export function canAccess(role: Role, capability: DashboardCapability): boolean {
   return (DASHBOARD_CAPABILITIES[capability] as readonly string[]).includes(role)
 }
+
+/** Landing route for each role, used after sign-in and sign-up. */
+export const ROLE_DASHBOARD_PATHS: Record<Role, string> = {
+  ADMIN: "/dashboard/admin",
+  OPERATOR: "/dashboard/operator",
+  PASSENGER: "/dashboard/passenger",
+}
+
+export function dashboardPathForRole(role: Role): string {
+  return ROLE_DASHBOARD_PATHS[role]
+}

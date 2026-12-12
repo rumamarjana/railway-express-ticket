@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 
 import { authClient } from "@/lib/auth-client"
+import { dashboardPathForRole, isRole } from "@/lib/roles"
 
 const styles = `
 .si-root {
@@ -70,10 +71,13 @@ export default function SigninForm() {
       return
     }
 
-    const user = result.data?.user as { role?: string } | undefined
-    const staff = user?.role === "ADMIN" || user?.role === "OPERATOR"
+    const role = (result.data?.user as { role?: unknown } | undefined)?.role
+    if (!isRole(role)) {
+      setError("Your account has no valid role. Contact an administrator.")
+      return
+    }
 
-    router.push(staff ? "/dashboard" : "/")
+    router.push(dashboardPathForRole(role))
     router.refresh()
   }
 
@@ -126,7 +130,7 @@ export default function SigninForm() {
         </form>
 
         <p className="si-footer">
-          New here? <Link href="/signup">Create a passenger account</Link>
+          New here? <Link href="/signup">Create an account</Link>
         </p>
       </div>
     </main>

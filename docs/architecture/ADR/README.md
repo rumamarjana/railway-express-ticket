@@ -14,3 +14,4 @@ All ADRs below are **Accepted** and supersede the earlier v1 proposals. These AD
 | ADR-0008 | No seat hold; payment-time availability and manual refund | Accepted |
 | ADR-0009 | Logging and monitoring | Accepted |
 | ADR-0010 | Deployment and scalability | Accepted |
+| ADR-0011 | Development-phase self-assigned role at signup (dev only; revert before production) | Accepted |

@@ -18,7 +18,7 @@ MVP requirements:
 - Server-side session validation
 - Passenger/Operator/Admin roles stored and interpreted server-side
 - No email verification
-- No client-side role authority
+- No client-side role authority (temporarily relaxed for the development phase by ADR-0011; production baseline unchanged)
 
 ## Alternatives
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 
 import { authClient } from "@/lib/auth-client"
+import { dashboardPathForRole } from "@/lib/roles"
 
 const styles = `
 .su-root {
@@ -12,6 +13,7 @@ const styles = `
   --su-ink: #14171A;
   --su-muted: #5C646D;
   --su-amber: #D95D1E;
+  --su-green: #1B7A43;
   --su-error: #A33B12;
   --su-rule: rgba(20, 23, 26, 0.15);
   --su-sans: var(--font-sans, "Geist", "Helvetica Neue", Arial, sans-serif);
@@ -69,6 +71,33 @@ const styles = `
 .su-field:focus-within .su-input { border-bottom-color: var(--su-amber); outline: none; }
 .su-input[aria-invalid="true"] { border-bottom-color: var(--su-error); }
 .su-error { margin: -6px 0 0; font-size: 13px; line-height: 1.5; color: var(--su-error); }
+.su-role-field { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.su-role-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.su-role-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 116px;
+  padding: 16px 8px;
+  border: 1px solid var(--su-rule);
+  border-radius: 3px;
+  background: #FFFFFF;
+  color: var(--su-muted);
+  cursor: pointer;
+  font: inherit;
+}
+.su-role-card:hover { border-color: rgba(27, 122, 67, 0.5); color: var(--su-ink); }
+.su-role-icon { display: grid; place-items: center; width: 30px; height: 30px; }
+.su-role-icon svg { width: 26px; height: 26px; }
+.su-role-label { font-family: var(--su-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+.su-role-card[aria-pressed="true"] { border: 2px solid var(--su-green); background: rgba(27, 122, 67, 0.04); color: var(--su-green); }
+.su-role-card[aria-pressed="true"] .su-role-icon { width: 28px; height: 28px; }
+.su-role-check { position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 12px 0 0 0; background: var(--su-green); color: #FFFFFF; }
+.su-role-check svg { width: 12px; height: 12px; }
+.su-role-note { margin: 0; font-family: var(--su-mono); font-size: 10px; line-height: 1.6; color: var(--su-muted); }
 .su-submit {
   width: 100%;
   margin-top: 4px;
@@ -93,13 +122,55 @@ const styles = `
   .su-stub h2 { font-size: 24px; }
   .su-stub p { margin-top: -8px; }
   .su-stub-note { margin-top: 0; border-top: 0; padding-top: 4px; }
+  .su-role-card { min-height: 96px; gap: 8px; }
 }
 `
+
+/**
+ * ADR-0011 (development phase): the selected role is submitted at signup and
+ * stored on the user record by Better Auth. Values stay uppercase and are
+ * validated server-side against USER_ROLES.
+ */
+const ROLE_OPTIONS = [
+  {
+    role: "ADMIN",
+    label: "ADMIN",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <path d="M12 3l7 3v5.5c0 4.2-2.8 7.8-7 9-4.2-1.2-7-4.8-7-9V6l7-3z" />
+        <path d="M9.2 12.2l1.9 1.9 3.8-3.8" />
+      </svg>
+    ),
+  },
+  {
+    role: "OPERATOR",
+    label: "OPERATOR",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18" />
+      </svg>
+    ),
+  },
+  {
+    role: "PASSENGER",
+    label: "PASSENGER",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5.4a3 3 0 0 1 0 5.3M17.5 14.6a5.5 5.5 0 0 1 3 4.9" />
+      </svg>
+    ),
+  },
+] as const
+
+type SignupRole = (typeof ROLE_OPTIONS)[number]["role"]
 
 export default function SignupForm() {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [selectedRole, setSelectedRole] = useState<SignupRole>("PASSENGER")
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -111,6 +182,7 @@ export default function SignupForm() {
       name: String(form.get("name") ?? ""),
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
+      role: selectedRole,
     })
 
     setPending(false)
@@ -120,7 +192,8 @@ export default function SignupForm() {
       return
     }
 
-    router.push("/")
+    router.push(dashboardPathForRole(selectedRole))
+    router.refresh()
   }
 
   return (
@@ -140,10 +213,10 @@ export default function SignupForm() {
             </span>
           </div>
           <p className="su-kicker">Account application</p>
-          <h2>Passenger account</h2>
-          <p>Book tickets, keep your trips together, and get your confirmation by email.</p>
+          <h2>Choose your workspace</h2>
+          <p>Pick a role to open its dashboard, then book tickets or manage the ticket office.</p>
           <p className="su-stub-note">
-            Standard passenger access is assigned at signup. Staff roles are set by an administrator.
+            Development phase (ADR-0011): role selection at signup is for testing only and reverts before production.
           </p>
         </aside>
 
@@ -152,6 +225,34 @@ export default function SignupForm() {
           <p className="su-intro">Use the email address you want on your tickets.</p>
 
           <form className="su-form" onSubmit={handleSubmit} noValidate={false}>
+            <fieldset className="su-role-field">
+              <legend className="su-label">Please select your role</legend>
+              <div className="su-role-grid">
+                {ROLE_OPTIONS.map((option) => (
+                  <button
+                    key={option.role}
+                    className="su-role-card"
+                    type="button"
+                    aria-pressed={selectedRole === option.role}
+                    onClick={() => setSelectedRole(option.role)}
+                  >
+                    <span className="su-role-icon">{option.icon}</span>
+                    <span className="su-role-label">{option.label}</span>
+                    {selectedRole === option.role ? (
+                      <span className="su-role-check" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                          <path d="M5 13l4 4L19 7" />
+                        </svg>
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+              <p className="su-role-note">
+                Your selection sets your role and opens the matching dashboard.
+              </p>
+            </fieldset>
+
             <div className="su-field">
               <label className="su-label" htmlFor="name">Full name</label>
               <input

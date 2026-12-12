@@ -9,7 +9,8 @@
 ## Boundaries
 - Preserve two Vercel deployables: Next.js `web/` and TypeScript `api/`. `/api/v1` is the API surface; Better Auth owns `/api/auth/*`. Shared Zod contracts are specified but no shared package exists yet.
 - Server layering is mandatory: handler → one application service → domain module → repository/adapter. Modules: `identity`, `catalog`, `availability`, `booking`, `payment`, `notification`, `admin`, `platform`. Domain modules import no UI or provider SDKs; MongoDB access stays in repositories.
-- Authentication and roles are server-owned: derive `userId` and role from the session, never the request; enforce the approved permission matrix server-side; reject client-supplied `role`, `status`, `capacity`, `confirmedCount`, or `bookingReference`. A passenger cannot read another passenger’s booking.
+- Authentication and roles are server-owned: derive `userId` and role from the session, never the request; enforce the approved permission matrix server-side; reject client-supplied `status`, `capacity`, `confirmedCount`, or `bookingReference`. A passenger cannot read another passenger’s booking.
+- **Dev-phase exception (ADR-0011):** signup alone accepts a client-supplied uppercase `role` (`PASSENGER`/`OPERATOR`/`ADMIN`) and persists it via validated Better Auth `additionalFields`; default stays `PASSENGER`. Every other surface still derives role from the session, and Better Auth profile updates must not change role. This is development-only — revert before production.
 
 ## Correctness and MVP guardrails
 - MongoDB is the source of truth for seat availability: `trains.confirmedCount` is the only counter and remaining seats are derived. Availability reads are advisory, never cached or reserved. Increment `confirmedCount` only inside the payment-success transaction and only while `confirmedCount + quantity <= capacity`; follow `database/TRANSACTION_STRATEGY.md`.
