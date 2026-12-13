@@ -13,11 +13,15 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { apiRequest } from "@/lib/api"
 
 type FieldProps = {
   id: string
   label: string
 } & Omit<ComponentProps<typeof Input>, "id">
+
+type CreatedTrain = { id: string; name: string; number: string }
+type Message = { kind: "ok" | "error"; text: string }
 
 function Field({ id, label, ...props }: FieldProps) {
   return (
@@ -28,16 +32,52 @@ function Field({ id, label, ...props }: FieldProps) {
   )
 }
 
-/**
- * UI only. Nothing is posted and no database call is made — submission is
- * intentionally left unimplemented for a later task.
- */
 export default function TrainCreateForm() {
-  const [attempted, setAttempted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState<Message | null>(null)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setAttempted(true)
+    if (submitting) return
+
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const read = (key: string) => String(data.get(key) ?? "").trim()
+    const fareBdt = Number(read("fare"))
+
+    if (!Number.isFinite(fareBdt) || fareBdt <= 0) {
+      setMessage({ kind: "error", text: "Enter a fare greater than zero." })
+      return
+    }
+
+    // The form collects BDT; the API stores minor units (paisa).
+    const body = {
+      name: read("name"),
+      number: read("number"),
+      origin: read("origin"),
+      destination: read("destination"),
+      departureTime: read("departureTime"),
+      arrivalTime: read("arrivalTime"),
+      fare: { amountMinor: Math.round(fareBdt * 100), currency: "BDT" },
+    }
+
+    setSubmitting(true)
+    setMessage(null)
+    try {
+      const { train } = await apiRequest<{ train: CreatedTrain }>("/api/v1/trains", {
+        method: "POST",
+        body: JSON.stringify(body),
+      })
+      form.reset()
+      setMessage({ kind: "ok", text: `Saved ${train.name} (${train.number}).` })
+    } catch (error) {
+      setMessage({
+        kind: "error",
+        text: error instanceof Error ? error.message : "Could not save the train.",
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -98,12 +138,18 @@ export default function TrainCreateForm() {
         </CardContent>
 
         <CardFooter className="flex flex-col items-start gap-2">
-          <Button type="submit">Create train</Button>
-          <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-            {attempted
-              ? "Validated locally. No train was saved — persistence is not wired up yet."
-              : "Submission is not connected to the API yet."}
-          </p>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Saving…" : "Create train"}
+          </Button>
+          {message ? (
+            <p
+              className={`text-sm ${message.kind === "error" ? "text-destructive" : "text-muted-foreground"}`}
+              role={message.kind === "error" ? "alert" : "status"}
+              aria-live="polite"
+            >
+              {message.text}
+            </p>
+          ) : null}
         </CardFooter>
       </form>
     </Card>

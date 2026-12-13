@@ -1,67 +1,56 @@
-import { trainCollection, type Train } from "./train.model.ts";
+import { ObjectId } from 'mongodb';
 
-const loadAllTrains = async (): Promise<Train[]> => {
-    return trainCollection.find().toArray();
+import { buildNewTrain, parseCreateTrainCommand } from './train.domain.ts';
+import { type Train } from './train.model.ts';
+import trainRepository from './train.repository.ts';
+
+/** Staff-facing projection: the ObjectId is serialized as an opaque string id. */
+export interface TrainResponse {
+  id: string;
+  name: string;
+  number: string;
+  origin: string;
+  destination: string;
+  departureTime: string;
+  arrivalTime: string;
+  timezone: 'Asia/Dhaka';
+  fare: Train['fare'];
+  capacity: number;
+  confirmedCount: number;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
+const toResponse = (train: Train): TrainResponse => ({
+  id: train._id.toHexString(),
+  name: train.name,
+  number: train.number,
+  origin: train.origin,
+  destination: train.destination,
+  departureTime: train.departureTime,
+  arrivalTime: train.arrivalTime,
+  timezone: train.timezone,
+  fare: train.fare,
+  capacity: train.capacity,
+  confirmedCount: train.confirmedCount,
+  createdByUserId: train.createdByUserId,
+  createdAt: train.createdAt,
+  updatedAt: train.updatedAt,
+});
 
-export default{
-    loadAllTrains,
-}
+const loadAllTrains = async (): Promise<Train[]> => trainRepository.findAll();
 
-// const faketrain: Train[] =[
-//   {
-//     "_id": "691f1c2a4f8e5b0012345678",
-//     "name": "Dhaka Express",
-//     "number": "EX-101",
-//     "origin": "Dhaka",
-//     "destination": "Chattogram",
-//     "departureTime": "08:30",
-//     "arrivalTime": "17:45",
-//     "timezone": "Asia/Dhaka",
-//     "fare": {
-//       "amountMinor": 85000,
-//       "currency": "BDT"
-//     },
-//     "capacity": 100,
-//     "confirmedCount": 37,
-//     "createdAt": "2026-11-28T09:00:00.000Z",
-//     "updatedAt": "2026-11-28T09:00:00.000Z"
-//   },
-//   {
-//     "_id": "691f1c2a4f8e5b0012345679",
-//     "name": "Sonar Bangla Express",
-//     "number": "EX-102",
-//     "origin": "Dhaka",
-//     "destination": "Chattogram",
-//     "departureTime": "07:00",
-//     "arrivalTime": "14:50",
-//     "timezone": "Asia/Dhaka",
-//     "fare": {
-//       "amountMinor": 120000,
-//       "currency": "BDT"
-//     },
-//     "capacity": 100,
-//     "confirmedCount": 65,
-//     "createdAt": "2026-11-28T09:30:00.000Z",
-//     "updatedAt": "2026-11-28T09:30:00.000Z"
-//   },
-//   {
-//     "_id": "691f1c2a4f8e5b0012345680",
-//     "name": "Subarna Express",
-//     "number": "EX-103",
-//     "origin": "Dhaka",
-//     "destination": "Noakhali",
-//     "departureTime": "15:00",
-//     "arrivalTime": "21:30",
-//     "timezone": "Asia/Dhaka",
-//     "fare": {
-//       "amountMinor": 95000,
-//       "currency": "BDT"
-//     },
-//     "capacity": 100,
-//     "confirmedCount": 42,
-//     "createdAt": "2026-11-28T10:00:00.000Z",
-//     "updatedAt": "2026-11-28T10:00:00.000Z"
-//   }
-// ]
+/**
+ * `createdByUserId` comes from the verified session (res.locals), not the body.
+ * Capacity, confirmedCount, timezone and timestamps are set here by the server.
+ */
+const createTrain = async (body: unknown, createdByUserId: string): Promise<TrainResponse> => {
+  const command = parseCreateTrainCommand(body);
+  const now = new Date().toISOString();
+  const train = buildNewTrain(command, createdByUserId, new ObjectId(), now);
+  const created = await trainRepository.insert(train);
+  return toResponse(created);
+};
+
+export default { loadAllTrains, createTrain };
